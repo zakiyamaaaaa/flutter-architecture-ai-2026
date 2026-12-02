@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../features/cart/data/repositories/cart_repository.dart';
+import '../../features/cart/data/repositories/coupon_repository.dart';
 import '../../features/products/data/data_sources/product_data_source.dart';
 import '../../features/products/data/repositories/product_repository.dart';
 
@@ -11,6 +12,7 @@ class AppDependencies {
   AppDependencies({
     required this.productRepository,
     required this.cartRepository,
+    required this.couponRepository,
   });
 
   /// モックAPIを用いた構成。
@@ -22,11 +24,13 @@ class AppDependencies {
         MockProductDataSource(delay: apiDelay),
       ),
       cartRepository: InMemoryCartRepository(),
+      couponRepository: InMemoryCouponRepository(),
     );
   }
 
   final ProductRepository productRepository;
   final CartRepository cartRepository;
+  final CouponRepository couponRepository;
 }
 
 /// Widgetツリーへ [AppDependencies] を提供する。

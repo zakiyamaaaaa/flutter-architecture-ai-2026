@@ -23,6 +23,7 @@ class _CartScreenState extends State<CartScreen> {
     _viewModel = CartViewModel(
       productRepository: deps.productRepository,
       cartRepository: deps.cartRepository,
+      couponRepository: deps.couponRepository,
     )..load();
   }
 
@@ -45,7 +46,7 @@ class _CartScreenState extends State<CartScreen> {
                   ? null
                   : _CartSummary(
                     totalQuantity: _viewModel.totalQuantity,
-                    totalPrice: _viewModel.totalPrice,
+                    finalPrice: _viewModel.finalPrice,
                   ),
         );
       },
@@ -64,25 +65,202 @@ class _CartScreenState extends State<CartScreen> {
       return Center(child: Text(error));
     }
     final items = _viewModel.items;
-    return ListView.separated(
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
-      itemBuilder: (context, index) {
-        final item = items[index];
-        return _CartItemTile(
-          item: item,
-          subtotal: _viewModel.subtotalOf(item),
-          onIncrement:
-              _viewModel.canIncrement(item)
-                  ? () => _viewModel.increment(item)
-                  : null,
-          onDecrement:
-              _viewModel.canDecrement(item)
-                  ? () => _viewModel.decrement(item)
-                  : null,
-          onRemove: () => _viewModel.remove(item),
-        );
-      },
+    return ListView(
+      children: [
+        for (final item in items) ...[
+          _CartItemTile(
+            item: item,
+            subtotal: _viewModel.subtotalOf(item),
+            onIncrement:
+                _viewModel.canIncrement(item)
+                    ? () => _viewModel.increment(item)
+                    : null,
+            onDecrement:
+                _viewModel.canDecrement(item)
+                    ? () => _viewModel.decrement(item)
+                    : null,
+            onRemove: () => _viewModel.remove(item),
+          ),
+          const Divider(height: 1),
+        ],
+        _CouponSection(
+          appliedCode: _viewModel.appliedCouponCode,
+          inputError: _viewModel.couponInputError,
+          appliedWarning: _viewModel.appliedCouponWarning,
+          onApply: _viewModel.applyCoupon,
+          onRemove: _viewModel.removeCoupon,
+        ),
+        const Divider(height: 1),
+        _PriceBreakdown(
+          subtotalPrice: _viewModel.subtotalPrice,
+          discountAmount: _viewModel.discountAmount,
+          finalPrice: _viewModel.finalPrice,
+        ),
+      ],
+    );
+  }
+}
+
+/// クーポンコード入力欄と適用状態の表示。
+class _CouponSection extends StatefulWidget {
+  const _CouponSection({
+    required this.appliedCode,
+    required this.inputError,
+    required this.appliedWarning,
+    required this.onApply,
+    required this.onRemove,
+  });
+
+  final String? appliedCode;
+  final String? inputError;
+  final String? appliedWarning;
+
+  /// 適用に成功したら true を返す。
+  final bool Function(String code) onApply;
+  final VoidCallback onRemove;
+
+  @override
+  State<_CouponSection> createState() => _CouponSectionState();
+}
+
+class _CouponSectionState extends State<_CouponSection> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (widget.onApply(_controller.text)) {
+      _controller.clear();
+      FocusScope.of(context).unfocus();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final appliedCode = widget.appliedCode;
+    final warning = widget.appliedWarning;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('クーポン', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  textCapitalization: TextCapitalization.characters,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _submit(),
+                  decoration: InputDecoration(
+                    hintText: 'クーポンコードを入力',
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                    errorText: widget.inputError,
+                    errorMaxLines: 3,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(onPressed: _submit, child: const Text('適用')),
+            ],
+          ),
+          if (appliedCode != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(
+                  warning == null
+                      ? Icons.check_circle_outline
+                      : Icons.warning_amber_outlined,
+                  size: 20,
+                  color:
+                      warning == null
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.error,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    warning == null
+                        ? '$appliedCode を適用中'
+                        : '$appliedCode は現在適用されていません：$warning',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: warning == null ? null : theme.colorScheme.error,
+                    ),
+                  ),
+                ),
+                TextButton(onPressed: widget.onRemove, child: const Text('取消')),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 割引前金額・割引額・最終支払金額の内訳。
+class _PriceBreakdown extends StatelessWidget {
+  const _PriceBreakdown({
+    required this.subtotalPrice,
+    required this.discountAmount,
+    required this.finalPrice,
+  });
+
+  final int subtotalPrice;
+  final int discountAmount;
+  final int finalPrice;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          _row(theme, '割引前金額', formatPrice(subtotalPrice)),
+          const SizedBox(height: 4),
+          _row(
+            theme,
+            '割引額',
+            formatPrice(-discountAmount),
+            valueColor: discountAmount > 0 ? theme.colorScheme.error : null,
+          ),
+          const Divider(height: 16),
+          _row(
+            theme,
+            '最終支払金額',
+            formatPrice(finalPrice),
+            style: theme.textTheme.titleMedium,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(
+    ThemeData theme,
+    String label,
+    String value, {
+    Color? valueColor,
+    TextStyle? style,
+  }) {
+    final base = style ?? theme.textTheme.bodyMedium;
+    return Row(
+      children: [
+        Text(label, style: base),
+        const Spacer(),
+        Text(value, style: base?.copyWith(color: valueColor)),
+      ],
     );
   }
 }
@@ -152,10 +330,10 @@ class _CartItemTile extends StatelessWidget {
 }
 
 class _CartSummary extends StatelessWidget {
-  const _CartSummary({required this.totalQuantity, required this.totalPrice});
+  const _CartSummary({required this.totalQuantity, required this.finalPrice});
 
   final int totalQuantity;
-  final int totalPrice;
+  final int finalPrice;
 
   @override
   Widget build(BuildContext context) {
@@ -167,10 +345,10 @@ class _CartSummary extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Text('合計（$totalQuantity点）', style: theme.textTheme.titleMedium),
+              Text('お支払い（$totalQuantity点）', style: theme.textTheme.titleMedium),
               const Spacer(),
               Text(
-                formatPrice(totalPrice),
+                formatPrice(finalPrice),
                 style: theme.textTheme.headlineSmall?.copyWith(
                   color: theme.colorScheme.primary,
                 ),
