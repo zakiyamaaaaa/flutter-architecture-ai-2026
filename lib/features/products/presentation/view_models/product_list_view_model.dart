@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/models/product.dart';
 import '../../../cart/data/repositories/cart_repository.dart';
 import '../../../cart/domain/cart_calculator.dart';
+import '../../../favorites/data/repositories/favorites_repository.dart';
 import '../../data/repositories/product_repository.dart';
 
 /// 商品一覧画面の状態とイベント処理。
@@ -10,15 +11,19 @@ class ProductListViewModel extends ChangeNotifier {
   ProductListViewModel({
     required ProductRepository productRepository,
     required CartRepository cartRepository,
+    required FavoritesRepository favoritesRepository,
     CartCalculator calculator = const CartCalculator(),
   }) : _productRepository = productRepository,
        _cartRepository = cartRepository,
+       _favoritesRepository = favoritesRepository,
        _calculator = calculator {
-    _cartRepository.addListener(_onCartChanged);
+    _cartRepository.addListener(_notify);
+    _favoritesRepository.addListener(_notify);
   }
 
   final ProductRepository _productRepository;
   final CartRepository _cartRepository;
+  final FavoritesRepository _favoritesRepository;
   final CartCalculator _calculator;
 
   bool _isLoading = false;
@@ -33,6 +38,15 @@ class ProductListViewModel extends ChangeNotifier {
   /// カートバッジに表示する総点数。
   int get cartItemCount =>
       _calculator.totalQuantity(_cartRepository.quantities.values);
+
+  /// お気に入りバッジに表示する件数。
+  int get favoriteCount => _favoritesRepository.productIds.length;
+
+  bool isFavorite(String productId) =>
+      _favoritesRepository.isFavorite(productId);
+
+  void toggleFavorite(String productId) =>
+      _favoritesRepository.toggle(productId);
 
   Future<void> load({bool forceRefresh = false}) async {
     if (_isLoading) return;
@@ -51,8 +65,6 @@ class ProductListViewModel extends ChangeNotifier {
     }
   }
 
-  void _onCartChanged() => _notify();
-
   void _notify() {
     if (!_disposed) notifyListeners();
   }
@@ -60,7 +72,8 @@ class ProductListViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _cartRepository.removeListener(_onCartChanged);
+    _cartRepository.removeListener(_notify);
+    _favoritesRepository.removeListener(_notify);
     super.dispose();
   }
 }

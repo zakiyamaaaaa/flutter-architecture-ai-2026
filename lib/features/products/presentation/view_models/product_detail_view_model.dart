@@ -4,6 +4,7 @@ import '../../../../core/models/product.dart';
 import '../../../cart/data/repositories/cart_repository.dart';
 import '../../../cart/domain/cart_calculator.dart';
 import '../../../cart/domain/cart_quantity_policy.dart';
+import '../../../favorites/data/repositories/favorites_repository.dart';
 import '../../data/repositories/product_repository.dart';
 
 /// 「カートに追加」ボタンの状態。
@@ -15,19 +16,23 @@ class ProductDetailViewModel extends ChangeNotifier {
     required this.productId,
     required ProductRepository productRepository,
     required CartRepository cartRepository,
+    required FavoritesRepository favoritesRepository,
     CartCalculator calculator = const CartCalculator(),
     CartQuantityPolicy policy = const CartQuantityPolicy(),
   }) : _productRepository = productRepository,
        _cartRepository = cartRepository,
+       _favoritesRepository = favoritesRepository,
        _calculator = calculator,
        _policy = policy {
     _product = _productRepository.cachedProduct(productId);
-    _cartRepository.addListener(_onCartChanged);
+    _cartRepository.addListener(_notify);
+    _favoritesRepository.addListener(_notify);
   }
 
   final String productId;
   final ProductRepository _productRepository;
   final CartRepository _cartRepository;
+  final FavoritesRepository _favoritesRepository;
   final CartCalculator _calculator;
   final CartQuantityPolicy _policy;
 
@@ -44,6 +49,10 @@ class ProductDetailViewModel extends ChangeNotifier {
 
   int get cartItemCount =>
       _calculator.totalQuantity(_cartRepository.quantities.values);
+
+  bool get isFavorite => _favoritesRepository.isFavorite(productId);
+
+  void toggleFavorite() => _favoritesRepository.toggle(productId);
 
   AddToCartAvailability get addToCartAvailability {
     final product = _product;
@@ -81,8 +90,6 @@ class ProductDetailViewModel extends ChangeNotifier {
     return true;
   }
 
-  void _onCartChanged() => _notify();
-
   void _notify() {
     if (!_disposed) notifyListeners();
   }
@@ -90,7 +97,8 @@ class ProductDetailViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _cartRepository.removeListener(_onCartChanged);
+    _cartRepository.removeListener(_notify);
+    _favoritesRepository.removeListener(_notify);
     super.dispose();
   }
 }

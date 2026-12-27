@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'core/di/app_dependencies.dart';
 import 'core/routing/app_routes.dart';
 import 'features/cart/presentation/views/cart_screen.dart';
+import 'features/favorites/presentation/views/favorites_screen.dart';
 import 'features/products/presentation/views/product_detail_screen.dart';
 import 'features/products/presentation/views/product_list_screen.dart';
 
@@ -34,6 +35,7 @@ class ShopApp extends StatelessWidget {
         _ => null,
       },
       AppRoutes.cart => const CartScreen(),
+      AppRoutes.favorites => const FavoritesScreen(),
       _ => null,
     };
     if (page == null) return null;

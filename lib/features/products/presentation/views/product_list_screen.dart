@@ -5,6 +5,8 @@ import '../../../../core/models/product.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/utils/price_formatter.dart';
 import '../../../cart/presentation/views/cart_icon_button.dart';
+import '../../../favorites/presentation/views/favorite_toggle_button.dart';
+import '../../../favorites/presentation/views/favorites_icon_button.dart';
 import '../view_models/product_list_view_model.dart';
 
 /// 商品一覧画面。
@@ -25,6 +27,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
     _viewModel = ProductListViewModel(
       productRepository: deps.productRepository,
       cartRepository: deps.cartRepository,
+      favoritesRepository: deps.favoritesRepository,
     )..load();
   }
 
@@ -43,6 +46,11 @@ class _ProductListScreenState extends State<ProductListScreen> {
           appBar: AppBar(
             title: const Text('商品一覧'),
             actions: [
+              FavoritesIconButton(
+                count: _viewModel.favoriteCount,
+                onPressed:
+                    () => Navigator.pushNamed(context, AppRoutes.favorites),
+              ),
               CartIconButton(
                 itemCount: _viewModel.cartItemCount,
                 onPressed: () => Navigator.pushNamed(context, AppRoutes.cart),
@@ -81,12 +89,14 @@ class _ProductListScreenState extends State<ProductListScreen> {
           final product = _viewModel.products[index];
           return _ProductTile(
             product: product,
+            isFavorite: _viewModel.isFavorite(product.id),
             onTap:
                 () => Navigator.pushNamed(
                   context,
                   AppRoutes.productDetail,
                   arguments: product.id,
                 ),
+            onToggleFavorite: () => _viewModel.toggleFavorite(product.id),
           );
         },
       ),
@@ -95,10 +105,17 @@ class _ProductListScreenState extends State<ProductListScreen> {
 }
 
 class _ProductTile extends StatelessWidget {
-  const _ProductTile({required this.product, required this.onTap});
+  const _ProductTile({
+    required this.product,
+    required this.isFavorite,
+    required this.onTap,
+    required this.onToggleFavorite,
+  });
 
   final Product product;
+  final bool isFavorite;
   final VoidCallback onTap;
+  final VoidCallback onToggleFavorite;
 
   @override
   Widget build(BuildContext context) {
@@ -113,9 +130,15 @@ class _ProductTile extends StatelessWidget {
         '${product.category.label}・ID: ${product.id}・'
         '${product.isInStock ? '在庫 ${product.stock}' : '在庫切れ'}',
       ),
-      trailing: Text(
-        formatPrice(product.price),
-        style: theme.textTheme.titleMedium,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(formatPrice(product.price), style: theme.textTheme.titleMedium),
+          FavoriteToggleButton(
+            isFavorite: isFavorite,
+            onPressed: onToggleFavorite,
+          ),
+        ],
       ),
     );
   }

@@ -2,6 +2,8 @@ import 'package:flutter_architecture_ai/core/models/product_category.dart';
 import 'package:flutter_architecture_ai/features/cart/data/repositories/cart_repository.dart';
 import 'package:flutter_architecture_ai/features/cart/data/repositories/coupon_repository.dart';
 import 'package:flutter_architecture_ai/features/cart/presentation/view_models/cart_view_model.dart';
+import 'package:flutter_architecture_ai/features/favorites/data/data_sources/favorites_data_source.dart';
+import 'package:flutter_architecture_ai/features/favorites/data/repositories/favorites_repository.dart';
 import 'package:flutter_architecture_ai/features/products/presentation/view_models/product_detail_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -90,6 +92,9 @@ void main() {
       productId: 'b',
       productRepository: productRepository,
       cartRepository: cartRepository,
+      favoritesRepository: FavoritesRepositoryImpl(
+        InMemoryFavoritesDataSource(),
+      ),
     );
     detail.addToCart();
     expect(vm.items.single.product.id, 'b');

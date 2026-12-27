@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../../features/cart/data/repositories/cart_repository.dart';
 import '../../features/cart/data/repositories/coupon_repository.dart';
+import '../../features/favorites/data/data_sources/favorites_data_source.dart';
+import '../../features/favorites/data/repositories/favorites_repository.dart';
 import '../../features/products/data/data_sources/product_data_source.dart';
 import '../../features/products/data/repositories/product_repository.dart';
 
@@ -13,11 +15,15 @@ class AppDependencies {
     required this.productRepository,
     required this.cartRepository,
     required this.couponRepository,
+    required this.favoritesRepository,
   });
 
   /// モックAPIを用いた構成。
+  ///
+  /// お気に入りは既定で端末ローカルストレージ（SharedPreferences）に永続化する。
   factory AppDependencies.mock({
     Duration apiDelay = const Duration(seconds: 1),
+    FavoritesDataSource? favoritesDataSource,
   }) {
     return AppDependencies(
       productRepository: ProductRepositoryImpl(
@@ -25,12 +31,19 @@ class AppDependencies {
       ),
       cartRepository: InMemoryCartRepository(),
       couponRepository: InMemoryCouponRepository(),
+      favoritesRepository: FavoritesRepositoryImpl(
+        favoritesDataSource ?? SharedPreferencesFavoritesDataSource(),
+      ),
     );
   }
 
   final ProductRepository productRepository;
   final CartRepository cartRepository;
   final CouponRepository couponRepository;
+  final FavoritesRepository favoritesRepository;
+
+  /// アプリ起動前に必要な初期化（永続化データの復元など）を行う。
+  Future<void> initialize() => favoritesRepository.load();
 }
 
 /// Widgetツリーへ [AppDependencies] を提供する。

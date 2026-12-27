@@ -1,4 +1,6 @@
 import 'package:flutter_architecture_ai/features/cart/data/repositories/cart_repository.dart';
+import 'package:flutter_architecture_ai/features/favorites/data/data_sources/favorites_data_source.dart';
+import 'package:flutter_architecture_ai/features/favorites/data/repositories/favorites_repository.dart';
 import 'package:flutter_architecture_ai/features/products/presentation/view_models/product_detail_view_model.dart';
 import 'package:flutter_architecture_ai/features/products/presentation/view_models/product_list_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,7 @@ import '../../../helpers/test_doubles.dart';
 void main() {
   late FakeProductRepository productRepository;
   late InMemoryCartRepository cartRepository;
+  late FavoritesRepositoryImpl favoritesRepository;
 
   setUp(() {
     productRepository = FakeProductRepository([
@@ -15,6 +18,9 @@ void main() {
       buildProduct(id: 'b', stock: 0),
     ]);
     cartRepository = InMemoryCartRepository();
+    favoritesRepository = FavoritesRepositoryImpl(
+      InMemoryFavoritesDataSource(),
+    );
   });
 
   group('ProductListViewModel', () {
@@ -22,6 +28,7 @@ void main() {
       final vm = ProductListViewModel(
         productRepository: productRepository,
         cartRepository: cartRepository,
+        favoritesRepository: favoritesRepository,
       );
       final future = vm.load();
       expect(vm.isLoading, isTrue);
@@ -36,6 +43,7 @@ void main() {
       final vm = ProductListViewModel(
         productRepository: productRepository,
         cartRepository: cartRepository,
+        favoritesRepository: favoritesRepository,
       );
       await vm.load();
       expect(vm.errorMessage, isNotNull);
@@ -46,6 +54,7 @@ void main() {
       final vm = ProductListViewModel(
         productRepository: productRepository,
         cartRepository: cartRepository,
+        favoritesRepository: favoritesRepository,
       );
       var notified = 0;
       vm.addListener(() => notified++);
@@ -58,6 +67,7 @@ void main() {
       final vm = ProductListViewModel(
         productRepository: productRepository,
         cartRepository: cartRepository,
+        favoritesRepository: favoritesRepository,
       );
       var notified = 0;
       vm.addListener(() => notified++);
@@ -72,6 +82,7 @@ void main() {
       productId: id,
       productRepository: productRepository,
       cartRepository: cartRepository,
+      favoritesRepository: favoritesRepository,
     );
 
     test('キャッシュ済みなら即座に商品を持つ', () {

@@ -5,6 +5,7 @@ import '../../../../core/models/product.dart';
 import '../../../../core/routing/app_routes.dart';
 import '../../../../core/utils/price_formatter.dart';
 import '../../../cart/presentation/views/cart_icon_button.dart';
+import '../../../favorites/presentation/views/favorite_toggle_button.dart';
 import '../view_models/product_detail_view_model.dart';
 
 /// 商品詳細画面。
@@ -28,6 +29,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       productId: widget.productId,
       productRepository: deps.productRepository,
       cartRepository: deps.cartRepository,
+      favoritesRepository: deps.favoritesRepository,
     )..load();
   }
 
@@ -62,6 +64,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           appBar: AppBar(
             title: const Text('商品詳細'),
             actions: [
+              if (product != null)
+                FavoriteToggleButton(
+                  isFavorite: _viewModel.isFavorite,
+                  onPressed: _viewModel.toggleFavorite,
+                ),
               CartIconButton(
                 itemCount: _viewModel.cartItemCount,
                 onPressed: () => Navigator.pushNamed(context, AppRoutes.cart),
