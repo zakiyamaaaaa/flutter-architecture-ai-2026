@@ -124,32 +124,33 @@ void main() {
     });
 
     test('無効なコードはエラーメッセージを出し、適用状態を変えない', () {
-      cartRepository.add('e', amount: 2);
+      cartRepository.add('e', amount: 3);
       vm.applyCoupon('SAVE10');
       expect(vm.applyCoupon('INVALID'), isFalse);
       expect(vm.couponInputError, '無効なクーポンコードです');
       expect(couponRepository.appliedCode, 'SAVE10');
     });
 
-    test('条件未達のSAVE10はエラーメッセージを出す', () {
-      cartRepository.add('e');
+    test('合計5,000円未満のSAVE10はエラーメッセージを出し、適用されない', () {
+      cartRepository.add('e', amount: 2); // 家電 4000
       expect(vm.applyCoupon('SAVE10'), isFalse);
-      expect(vm.couponInputError, contains('¥3,000以上'));
+      expect(vm.couponInputError, 'SAVE10はカートの合計金額が¥5,000以上の場合のみ利用できます');
+      expect(couponRepository.appliedCode, isNull);
       expect(vm.discountAmount, 0);
     });
 
     test('適用後に条件を満たさなくなると割引が外れ警告が出る', () {
-      cartRepository.add('e', amount: 2);
+      cartRepository.add('e', amount: 3);
       vm.applyCoupon('SAVE10');
-      expect(vm.discountAmount, 400);
-
-      cartRepository.setQuantity('e', 1);
-      expect(vm.discountAmount, 0);
-      expect(vm.finalPrice, 2000);
-      expect(vm.appliedCouponWarning, isNotNull);
+      expect(vm.discountAmount, 600);
 
       cartRepository.setQuantity('e', 2);
-      expect(vm.discountAmount, 400);
+      expect(vm.discountAmount, 0);
+      expect(vm.finalPrice, 4000);
+      expect(vm.appliedCouponWarning, contains('¥5,000以上'));
+
+      cartRepository.setQuantity('e', 3);
+      expect(vm.discountAmount, 600);
       expect(vm.appliedCouponWarning, isNull);
     });
 
@@ -168,8 +169,8 @@ void main() {
     });
 
     test('クーポンを取り消せる', () {
-      cartRepository.add('e', amount: 2);
-      vm.applyCoupon('SAVE10');
+      cartRepository.add('e', amount: 3);
+      expect(vm.applyCoupon('SAVE10'), isTrue);
       vm.removeCoupon();
       expect(vm.appliedCouponCode, isNull);
       expect(vm.discountAmount, 0);

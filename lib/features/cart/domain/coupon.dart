@@ -97,7 +97,7 @@ class CouponPolicy {
     PercentageCoupon(
       code: 'SAVE10',
       percent: 10,
-      minimumTotal: 3000,
+      minimumTotal: 5000,
       excludedCategories: {ProductCategory.books},
     ),
     FixedAmountCoupon(code: 'WELCOME500', amount: 500, firstUseOnly: true),

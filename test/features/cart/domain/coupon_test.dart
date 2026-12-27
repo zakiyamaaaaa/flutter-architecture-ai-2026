@@ -54,13 +54,13 @@ void main() {
   });
 
   group('SAVE10', () {
-    test('合計3,000円ちょうどで10%割引', () {
-      final items = [_item(3000, ProductCategory.food)];
-      expect(discountOf(policy.evaluate('SAVE10', items)), 300);
+    test('合計5,000円ちょうどで10%割引', () {
+      final items = [_item(5000, ProductCategory.food)];
+      expect(discountOf(policy.evaluate('SAVE10', items)), 500);
     });
 
-    test('合計2,999円は belowMinimumTotal', () {
-      final items = [_item(2999, ProductCategory.food)];
+    test('合計4,999円は belowMinimumTotal', () {
+      final items = [_item(4999, ProductCategory.food)];
       expect(
         reasonOf(policy.evaluate('SAVE10', items)),
         CouponRejectionReason.belowMinimumTotal,
@@ -69,14 +69,14 @@ void main() {
 
     test('書籍は割引対象外（合計判定には含む）', () {
       final items = [
-        _item(2500, ProductCategory.books),
+        _item(4000, ProductCategory.books),
         _item(1000, ProductCategory.electronics),
       ];
       expect(discountOf(policy.evaluate('SAVE10', items)), 100);
     });
 
     test('書籍のみのカートは noEligibleItems', () {
-      final items = [_item(4000, ProductCategory.books)];
+      final items = [_item(5000, ProductCategory.books)];
       expect(
         reasonOf(policy.evaluate('SAVE10', items)),
         CouponRejectionReason.noEligibleItems,
@@ -84,13 +84,13 @@ void main() {
     });
 
     test('1円未満は切り捨て', () {
-      final items = [_item(3005, ProductCategory.food)];
-      expect(discountOf(policy.evaluate('SAVE10', items)), 300);
+      final items = [_item(5005, ProductCategory.food)];
+      expect(discountOf(policy.evaluate('SAVE10', items)), 500);
     });
 
     test('数量を考慮する', () {
-      final items = [_item(1500, ProductCategory.food, quantity: 2)];
-      expect(discountOf(policy.evaluate('SAVE10', items)), 300);
+      final items = [_item(2500, ProductCategory.food, quantity: 2)];
+      expect(discountOf(policy.evaluate('SAVE10', items)), 500);
     });
   });
 
